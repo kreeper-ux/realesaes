@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <title>Realesaes</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div id="zone" data-mode="idle">
+    <div id="capsule">
+      <div id="compact">
+        <span id="compact-track"></span>
+        <span id="compact-time"></span>
+      </div>
+      <div id="expanded">
+        <section aria-label="Музыка">
+          <div class="label">
+            <strong id="track"></strong>
+            <small>Демо-плеер</small>
+          </div>
+          <button id="prev" class="icon" aria-label="Предыдущий трек"><svg viewBox="0 0 16 16"><path d="M3 3h2v10H3zM13 3v10L6 8z"/></svg></button>
+          <button id="play" class="icon"><svg viewBox="0 0 16 16"><path class="when-paused" d="M4 2.5v11L13.5 8z"/><path class="when-playing" d="M4 3h3v10H4zM9 3h3v10H9z"/></svg></button>
+          <button id="next" class="icon" aria-label="Следующий трек"><svg viewBox="0 0 16 16"><path d="M11 3h2v10h-2zM3 3v10l7-5z"/></svg></button>
+        </section>
+        <section aria-label="Таймер">
+          <div id="presets">
+            <span class="label">Таймер</span>
+            <button data-minutes="1">1 мин</button>
+            <button data-minutes="5">5 мин</button>
+            <button data-minutes="25">25 мин</button>
+          </div>
+          <div id="countdown" hidden>
+            <span id="time" class="label"></span>
+            <button id="stop"></button>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <script type="module" src="../dist/renderer.js"></script>
+</body>
+</html>
