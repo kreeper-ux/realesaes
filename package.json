@@ -25,6 +25,7 @@
     },
     "nsis": {
       "artifactName": "setup.exe",
+      "warningsAsErrors": false,
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true
