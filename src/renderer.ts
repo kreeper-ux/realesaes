@@ -1,11 +1,15 @@
+import type { MediaState } from './media.js';
 import { formatTime, modeFor } from './state.js';
 
 declare const island: {
   setInteractive(on: boolean): void;
+  sendMedia(command: 'toggle' | 'next' | 'previous'): void;
+  onMedia(update: (state: MediaState) => void): void;
   onStartTimer(start: (minutes: number) => void): void;
 };
 
 const $ = (id: string) => document.getElementById(id)!;
+const button = (id: string) => $(id) as HTMLButtonElement;
 const zone = $('zone');
 
 let hover = false;
@@ -36,32 +40,28 @@ function stopTimer() {
 }
 
 // --- Медиа ---
-// shortcut: демо-список вместо системного плеера, заменить на Windows SMTC (GlobalSystemMediaTransportControls)
-const tracks = ['Первый демо-трек', 'Второй демо-трек', 'Третий демо-трек'];
-let track = 0;
-let playing = false;
-
-function skip(step: number) {
-  track = (track + step + tracks.length) % tracks.length;
-  render();
-}
+let media: MediaState = { title: '', artist: '', playing: false, canToggle: false, canNext: false, canPrevious: false };
 
 // --- Отрисовка ---
 function render() {
   const running = endsAt > 0;
   const time = running ? formatTime(endsAt - Date.now()) : '';
-  const mode = modeFor({ hover, alert: finished, active: running || playing });
+  const mode = modeFor({ hover, alert: finished, active: running || media.playing });
 
   zone.dataset.mode = mode;
   $('compact').inert = mode !== 'compact';
   $('expanded').inert = mode !== 'expanded';
 
-  $('compact-track').textContent = playing ? tracks[track] : 'Таймер';
+  $('compact-track').textContent = media.playing ? media.title || 'Музыка' : 'Таймер';
   $('compact-time').textContent = time;
 
-  $('track').textContent = tracks[track];
-  $('play').setAttribute('aria-label', playing ? 'Пауза' : 'Играть');
-  $('play').dataset.playing = String(playing);
+  $('track').textContent = media.title || (media.canToggle ? 'Без названия' : 'Ничего не играет');
+  $('artist').textContent = media.artist;
+  button('play').setAttribute('aria-label', media.playing ? 'Пауза' : 'Играть');
+  button('play').dataset.playing = String(media.playing);
+  button('play').disabled = !media.canToggle;
+  button('prev').disabled = !media.canPrevious;
+  button('next').disabled = !media.canNext;
 
   $('presets').hidden = running || finished;
   $('countdown').hidden = !running && !finished;
@@ -88,13 +88,14 @@ function setHover(next: boolean) {
 document.addEventListener('mousemove', (e) => setHover(zone.contains(e.target as Node)));
 document.documentElement.addEventListener('mouseleave', () => setHover(false));
 
-for (const button of document.querySelectorAll<HTMLButtonElement>('[data-minutes]')) {
-  button.addEventListener('click', () => startTimer(Number(button.dataset.minutes)));
+for (const preset of document.querySelectorAll<HTMLButtonElement>('[data-minutes]')) {
+  preset.addEventListener('click', () => startTimer(Number(preset.dataset.minutes)));
 }
 $('stop').addEventListener('click', () => { stopTimer(); render(); });
-$('play').addEventListener('click', () => { playing = !playing; render(); });
-$('prev').addEventListener('click', () => skip(-1));
-$('next').addEventListener('click', () => skip(1));
+$('play').addEventListener('click', () => island.sendMedia('toggle'));
+$('prev').addEventListener('click', () => island.sendMedia('previous'));
+$('next').addEventListener('click', () => island.sendMedia('next'));
+island.onMedia((state) => { media = state; render(); });
 island.onStartTimer(startTimer);
 
 render();

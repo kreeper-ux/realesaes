@@ -75,7 +75,8 @@ button {
   color: inherit;
   font: inherit;
 }
-button:hover { background: #2b4a4e; }
+button:hover:enabled { background: #2b4a4e; }
+button:disabled { opacity: .4; }
 button:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 button.icon { width: 32px; padding: 0; display: grid; place-items: center; }
 svg { width: 16px; height: 16px; fill: currentColor; }

@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from 'electron';
 import { join } from 'node:path';
+import { startMedia } from './media.js';
 
 const WIDTH = 400;
 const HEIGHT = 160;
@@ -33,6 +34,13 @@ function createWindow() {
   win.setIgnoreMouseEvents(true, { forward: true });
   placeWindow();
   win.once('ready-to-show', () => win.showInactive());
+  win.webContents.once('did-finish-load', () => {
+    const media = startMedia((state) => {
+      if (!win.isDestroyed()) win.webContents.send('media-state', state);
+    });
+    ipcMain.on('media-command', (_event, command: string) => media.send(command));
+    app.on('will-quit', media.stop);
+  });
   void win.loadFile(join(root, 'static', 'index.html'));
 }
 
