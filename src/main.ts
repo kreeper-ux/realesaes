@@ -1,9 +1,9 @@
 import { app, BrowserWindow, ipcMain, Menu, nativeImage, screen, Tray } from 'electron';
 import { join } from 'node:path';
-import { startMedia } from './media.js';
+import { startSystem } from './system.js';
 
 const WIDTH = 400;
-const HEIGHT = 160;
+const HEIGHT = 200;
 const root = join(import.meta.dirname, '..');
 
 let win: BrowserWindow;
@@ -35,11 +35,11 @@ function createWindow() {
   placeWindow();
   win.once('ready-to-show', () => win.showInactive());
   win.webContents.once('did-finish-load', () => {
-    const media = startMedia((state) => {
-      if (!win.isDestroyed()) win.webContents.send('media-state', state);
+    const system = startSystem((state) => {
+      if (!win.isDestroyed()) win.webContents.send('system-state', state);
     });
-    ipcMain.on('media-command', (_event, command: string) => media.send(command));
-    app.on('will-quit', media.stop);
+    ipcMain.on('media-command', (_event, command: string) => system.send(command));
+    app.on('will-quit', system.stop);
   });
   void win.loadFile(join(root, 'static', 'index.html'));
 }

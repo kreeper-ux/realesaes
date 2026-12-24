@@ -1,10 +1,10 @@
-import type { MediaState } from './media.js';
-import { formatTime, modeFor } from './state.js';
+import { devicesLabel, formatTime, modeFor } from './state.js';
+import type { SystemState } from './system.js';
 
 declare const island: {
   setInteractive(on: boolean): void;
   sendMedia(command: 'toggle' | 'next' | 'previous'): void;
-  onMedia(update: (state: MediaState) => void): void;
+  onSystem(update: (state: SystemState) => void): void;
   onStartTimer(start: (minutes: number) => void): void;
 };
 
@@ -39,29 +39,41 @@ function stopTimer() {
   finished = false;
 }
 
-// --- Медиа ---
-let media: MediaState = { title: '', artist: '', playing: false, canToggle: false, canNext: false, canPrevious: false };
+// --- Музыка, микрофон и камера ---
+let system: SystemState = {
+  title: '', artist: '', playing: false, canToggle: false, canNext: false, canPrevious: false,
+  microphone: '', camera: '',
+};
 
 // --- Отрисовка ---
 function render() {
   const running = endsAt > 0;
   const time = running ? formatTime(endsAt - Date.now()) : '';
-  const mode = modeFor({ hover, alert: finished, active: running || media.playing });
+  const { microphone, camera } = system;
+  const inUse = microphone !== '' || camera !== '';
+  const mode = modeFor({ hover, alert: finished, active: running || system.playing || inUse });
 
   zone.dataset.mode = mode;
+  zone.dataset.devices = String(inUse);
   $('compact').inert = mode !== 'compact';
   $('expanded').inert = mode !== 'expanded';
 
-  $('compact-track').textContent = media.playing ? media.title || 'Музыка' : 'Таймер';
+  for (const el of document.querySelectorAll('.mic')) el.toggleAttribute('hidden', !microphone);
+  for (const el of document.querySelectorAll('.cam')) el.toggleAttribute('hidden', !camera);
+  $('devices-label').textContent = devicesLabel(microphone, camera);
+
+  $('compact-track').textContent = system.playing
+    ? system.title || 'Музыка'
+    : microphone || camera || 'Таймер';
   $('compact-time').textContent = time;
 
-  $('track').textContent = media.title || (media.canToggle ? 'Без названия' : 'Ничего не играет');
-  $('artist').textContent = media.artist;
-  button('play').setAttribute('aria-label', media.playing ? 'Пауза' : 'Играть');
-  button('play').dataset.playing = String(media.playing);
-  button('play').disabled = !media.canToggle;
-  button('prev').disabled = !media.canPrevious;
-  button('next').disabled = !media.canNext;
+  $('track').textContent = system.title || (system.canToggle ? 'Без названия' : 'Ничего не играет');
+  $('artist').textContent = system.artist;
+  button('play').setAttribute('aria-label', system.playing ? 'Пауза' : 'Играть');
+  button('play').dataset.playing = String(system.playing);
+  button('play').disabled = !system.canToggle;
+  button('prev').disabled = !system.canPrevious;
+  button('next').disabled = !system.canNext;
 
   $('presets').hidden = running || finished;
   $('countdown').hidden = !running && !finished;
@@ -95,7 +107,7 @@ $('stop').addEventListener('click', () => { stopTimer(); render(); });
 $('play').addEventListener('click', () => island.sendMedia('toggle'));
 $('prev').addEventListener('click', () => island.sendMedia('previous'));
 $('next').addEventListener('click', () => island.sendMedia('next'));
-island.onMedia((state) => { media = state; render(); });
+island.onSystem((state) => { system = state; render(); });
 island.onStartTimer(startTimer);
 
 render();

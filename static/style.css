@@ -3,6 +3,7 @@
   --muted: #8fb5ae;
   --amber: #ffc46b;
   --key: #1d3336;
+  --live: #ff8a75;
 }
 
 * { box-sizing: border-box; }
@@ -34,6 +35,7 @@ body {
 }
 [data-mode="compact"] #capsule { width: 230px; height: 32px; border-radius: 16px; opacity: 1; }
 [data-mode="expanded"] #capsule { width: 360px; height: 124px; border-radius: 28px; opacity: 1; }
+[data-mode="expanded"][data-devices="true"] #capsule { height: 158px; }
 
 #compact, #expanded {
   position: absolute;
@@ -47,17 +49,16 @@ body {
 
 #compact {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
   width: 230px;
   height: 32px;
   padding: 0 16px;
 }
-#compact-track { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#compact-track { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #compact-time, #time { color: var(--amber); font-weight: 600; font-variant-numeric: tabular-nums; }
 
-#expanded { display: grid; gap: 12px; width: 360px; padding: 16px 16px 16px 22px; }
+#expanded { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; width: 360px; padding: 16px 16px 16px 22px; }
 #expanded section, #presets, #countdown { display: flex; align-items: center; gap: 8px; width: 100%; }
 #expanded section { height: 40px; }
 .label { flex: 1; min-width: 0; }
@@ -65,6 +66,10 @@ body {
 .label strong { font-size: 14px; font-weight: 600; }
 .label small { font-size: 12px; color: var(--muted); }
 #time { font-size: 22px; }
+.mic, .cam { flex: none; color: var(--live); }
+#expanded #devices { height: 22px; }
+#devices .label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[data-devices="false"] #devices { visibility: hidden; }
 
 button {
   height: 32px;

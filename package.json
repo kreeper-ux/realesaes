@@ -1,7 +1,7 @@
 {
   "name": "realesaes",
   "productName": "Realesaes",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Динамический остров для Windows",
   "author": "kreeper-ux",
   "license": "MIT",
@@ -23,7 +23,7 @@
       "static/**/*"
     ],
     "asarUnpack": [
-      "static/media.ps1"
+      "static/system.ps1"
     ],
     "directories": {
       "output": "release"
