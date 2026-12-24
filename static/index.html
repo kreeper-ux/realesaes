@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src data:">
   <title>Realesaes</title>
   <link rel="stylesheet" href="style.css">
 </head>
@@ -17,6 +17,7 @@
       </div>
       <div id="expanded">
         <section aria-label="Музыка">
+          <img id="cover" alt="" hidden>
           <div class="label">
             <strong id="track"></strong>
             <small id="artist"></small>

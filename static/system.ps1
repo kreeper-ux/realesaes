@@ -1,5 +1,5 @@
 # Bridge to Windows: system media controls plus "who is using the microphone or camera".
-# stdout: one JSON line per state change. stdin: toggle | next | previous. Exits when stdin closes.
+# stdout: one JSON line per change, the cover comes separately because it is large. stdin: toggle | next | previous. Exits when stdin closes.
 # shortcut: polls once a second, switch to a native helper with WinRT events if CPU use matters.
 param([string]$ConsentStore = 'Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore')
 
@@ -8,6 +8,9 @@ $stdin = New-Object IO.StreamReader ([Console]::OpenStandardInput())
 $stdout = New-Object IO.StreamWriter ([Console]::OpenStandardOutput()), (New-Object Text.UTF8Encoding $false)
 $stdout.AutoFlush = $true
 $last = ''
+$track = ''
+$cover = ''
+$coverUntil = [DateTime]::MinValue
 
 # Windows keeps LastUsedTimeStop at 0 while an app holds the device. Nothing is opened or recorded here.
 # The static GetValue call is inlined on purpose: there can be hundreds of records, and this is 4x faster.
@@ -43,6 +46,18 @@ function Wait-Operation($operation, $type) {
   $task.Result
 }
 
+function Read-Cover($reference) {
+  if (-not $reference) { return '' }
+  $source = Wait-Operation ($reference.OpenReadAsync()) $streamType
+  $stream = $asStream.Invoke($null, @($source)) # PowerShell cannot bind this COM object by itself
+  try {
+    $memory = New-Object IO.MemoryStream
+    $stream.CopyTo($memory)
+    if ($memory.Length -eq 0 -or $memory.Length -gt 5MB) { return '' }
+    'data:image/jpeg;base64,' + [Convert]::ToBase64String($memory.ToArray()) # the browser detects the real format
+  } finally { $stream.Dispose() }
+}
+
 $manager = $null
 try {
   Add-Type -AssemblyName System.Runtime.WindowsRuntime
@@ -52,6 +67,10 @@ try {
   } | Select-Object -First 1
   $managerType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime]
   $propsType = [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime]
+  $streamType = [Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime]
+  $asStream = [IO.WindowsRuntimeStreamExtensions].GetMethods() | Where-Object {
+    $_.Name -eq 'AsStreamForRead' -and $_.GetParameters().Count -eq 1
+  } | Select-Object -First 1
   $manager = Wait-Operation ($managerType::RequestAsync()) $managerType
 } catch { } # no media controls on this system, the device indicator still works
 
@@ -65,6 +84,7 @@ while ($true) {
     $state.microphone = [string](Get-DeviceUser 'microphone')
     $state.camera = [string](Get-DeviceUser 'webcam')
   } catch { }
+  $props = $null
   try {
     $session = if ($manager) { $manager.GetCurrentSession() }
     if ($session) {
@@ -81,6 +101,14 @@ while ($true) {
 
   $json = ConvertTo-Json $state -Compress
   if ($json -ne $last) { $last = $json; $stdout.WriteLine($json) }
+
+  # Players often publish the cover a few seconds after the title, so keep checking for a while.
+  $current = "$($state.title)|$($state.artist)"
+  if ($current -ne $track) { $track = $current; $coverUntil = [DateTime]::UtcNow.AddSeconds(10) }
+  if ([DateTime]::UtcNow -lt $coverUntil) {
+    try { $next = if ($props) { Read-Cover $props.Thumbnail } else { '' } } catch { $next = '' }
+    if ($next -ne $cover) { $cover = $next; $stdout.WriteLine("{`"cover`":`"$cover`"}") }
+  }
 
   if (-not $read.Wait(1000)) { continue }
   $command = $read.Result

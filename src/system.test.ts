@@ -17,12 +17,12 @@ test('мост к Windows: медиа, микрофон и камера', { time
     add('webcam\\Vendor.IdleApp_abc123', '133000000000000000');
     add('webcam\\Vendor.CameraApp_abc123', '0');
 
-    const state = await new Promise<SystemState>((resolve) => { system = startSystem(resolve, store); });
+    const state = await new Promise<Partial<SystemState>>((resolve) => { system = startSystem(resolve, store); });
     assert.equal(typeof state.title, 'string');
     for (const key of ['playing', 'canToggle', 'canNext', 'canPrevious'] as const) {
       assert.equal(typeof state[key], 'boolean', key);
     }
-    assert.match(state.microphone, /node/i);
+    assert.match(state.microphone ?? '', /node/i);
     assert.equal(state.camera, 'CameraApp');
   } finally {
     system?.stop();

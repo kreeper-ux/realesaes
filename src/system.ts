@@ -9,6 +9,8 @@ export interface SystemState {
   canToggle: boolean;
   canNext: boolean;
   canPrevious: boolean;
+  /** Обложка в виде data: URL или пустая строка. */
+  cover: string;
   /** Программа, которая сейчас использует устройство, или пустая строка. */
   microphone: string;
   camera: string;
@@ -16,7 +18,7 @@ export interface SystemState {
 
 const COMMANDS = ['toggle', 'next', 'previous'];
 
-export function startSystem(onState: (state: SystemState) => void, consentStore?: string) {
+export function startSystem(onState: (changes: Partial<SystemState>) => void, consentStore?: string) {
   // PowerShell не читает файлы внутри asar, поэтому скрипт лежит рядом с архивом.
   const script = join(import.meta.dirname, '..', 'static', 'system.ps1').replace('app.asar', 'app.asar.unpacked');
   const powershell = join(process.env.SystemRoot ?? 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
@@ -29,7 +31,7 @@ export function startSystem(onState: (state: SystemState) => void, consentStore?
   // Без PowerShell нет плеера и индикатора, таймер продолжает работать.
   child.on('error', (error) => console.error('Данные Windows недоступны:', error.message));
   child.stdin.on('error', () => {});
-  createInterface({ input: child.stdout }).on('line', (line) => onState(JSON.parse(line) as SystemState));
+  createInterface({ input: child.stdout }).on('line', (line) => onState(JSON.parse(line) as Partial<SystemState>));
 
   return {
     send(command: string) {

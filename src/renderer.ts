@@ -4,7 +4,7 @@ import type { SystemState } from './system.js';
 declare const island: {
   setInteractive(on: boolean): void;
   sendMedia(command: 'toggle' | 'next' | 'previous'): void;
-  onSystem(update: (state: SystemState) => void): void;
+  onSystem(update: (changes: Partial<SystemState>) => void): void;
   onStartTimer(start: (minutes: number) => void): void;
 };
 
@@ -42,8 +42,18 @@ function stopTimer() {
 // --- Музыка, микрофон и камера ---
 let system: SystemState = {
   title: '', artist: '', playing: false, canToggle: false, canNext: false, canPrevious: false,
-  microphone: '', camera: '',
+  cover: '', microphone: '', camera: '',
 };
+
+// Прежняя обложка остаётся на месте, пока новая не загрузится; битая картинка скрывается.
+const cover = $('cover') as HTMLImageElement;
+cover.addEventListener('load', () => { cover.hidden = false; });
+cover.addEventListener('error', () => { cover.hidden = true; });
+
+function showCover(url: string) {
+  if (url) cover.src = url;
+  else { cover.hidden = true; cover.removeAttribute('src'); }
+}
 
 // --- Отрисовка ---
 function render() {
@@ -107,7 +117,11 @@ $('stop').addEventListener('click', () => { stopTimer(); render(); });
 $('play').addEventListener('click', () => island.sendMedia('toggle'));
 $('prev').addEventListener('click', () => island.sendMedia('previous'));
 $('next').addEventListener('click', () => island.sendMedia('next'));
-island.onSystem((state) => { system = state; render(); });
+island.onSystem((changes) => {
+  system = { ...system, ...changes };
+  if (changes.cover !== undefined) showCover(changes.cover);
+  render();
+});
 island.onStartTimer(startTimer);
 
 render();
